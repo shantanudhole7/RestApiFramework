@@ -119,6 +119,11 @@ final class ArchitectureCheck {
 		             .anyMatch(ArchitectureCheck::callsAssertions);
 	}
 
+	/**
+	 * Import the framework's classes only (src/main), without tests, JARs or JDK classes.
+	 *
+	 * @return the classes of src/main
+	 */
 	private static JavaClasses importFrameworkClasses() {
 		return new ClassFileImporter().withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_ARCHIVES)
 		                              .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
@@ -126,9 +131,9 @@ final class ArchitectureCheck {
 	}
 
 	/**
-	 * Import the framework's classes only (src/main), without tests, JARs or JDK classes.
+	 * Import the project's own classes from the classpath, without JARs or JDK classes.
 	 *
-	 * @return the classes of src/main
+	 * @return the classes of src/main and src/test
 	 */
 	private static JavaClasses importProjectClasses() {
 		return new ClassFileImporter().withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_ARCHIVES)

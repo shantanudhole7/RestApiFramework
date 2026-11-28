@@ -75,6 +75,9 @@ Tests, `src/test/java/`:
   `@BeforeAll` runs the orphan sweep
 - `Cleanup/OrphanSweepTest`, `Utilities/RetryTest` unit tests of framework code, in the same package as the class they
   test
+- `Conventions/ArchitectureConventionsTest` architecture rules (ArchUnit): POJO setters chain, every `@Then` asserts,
+  no `given()` in steps or hooks, Api classes never assert, `src/main` never depends on test code, no standard
+  streams; `Conventions/ArchitectureCheck` imports the classes once and holds the custom conditions
 - `Conventions/FeatureFileConventionsTest` convention tests of the feature files (5 rules: owner, feature and API
   tags; priority and severity; a Then step; action and run tags; allowed tags); `Conventions/FeatureFileReader` finds and parses the files and holds
   the tag rules (`ACTION_VERBS`, `RUN_TAGS`, `PRIORITY_TAGS`, `SEVERITY_TAGS`)
@@ -160,7 +163,10 @@ Test files, `src/test/resources/`:
 - `cleanup.retry.attempts` must be at least 1 (`Retry` rejects 0, which would otherwise retry forever).
 - "Kept product" depends on hook order: `OrderHooks` (`@After(order = 20000)`) must run before `ProductHooks` to leave
   the `markCleanupFailed` note. Removing that order breaks the protection silently.
-- `RetryTest`, `OrphanSweepTest` and `FeatureFileConventionsTest` run without the API; `mvn test` runs them together
+- A `@Then` without an `Assertions` call, a POJO setter that doesn't return its class, `given()` in a step or hook,
+  an assertion in an Api class, a test library in `src/main` or a `System.out` now fails `ArchitectureConventionsTest`.
+  The framework rule reads `target/classes` only, so unit tests in the same packages may use JUnit.
+- `RetryTest`, `OrphanSweepTest`, `FeatureFileConventionsTest` and `ArchitectureConventionsTest` run without the API; `mvn test` runs them together
   with `TestRunner`.
 - A new or changed tag fails `FeatureFileConventionsTest` until it fits the rules; the message lists what is allowed.
   A new API needs no change (`@feature:Cart` allows `@CartApi`, `@CreateCart`, …); a new verb goes in `ACTION_VERBS`,
@@ -310,3 +316,7 @@ Add one line per decision so future sessions keep it.
   tags are derived from the `@feature:` value (API tag and `@<Verb><Feature>` action tags) instead of a list of every
   tag; only verbs, run tags, priorities and severities are listed. Violations are reported all at once through
   `Assertions.assertNoViolations`.
+- 2026-11-28: Code-structure rules are enforced by ArchUnit (`Conventions/ArchitectureConventionsTest`, core artifact
+  only, test scope): violations are reported through `Assertions.assertNoViolations` like every other check, and the
+  classes are imported once without JARs or JDK classes. "Every Then asserts" looks one level deep: the step itself or
+  a method of its own class.

@@ -52,7 +52,7 @@ RestApiFramework/
 │       │   │   └── Hooks/                # One hook class per API (<Name>Hooks): setup by tag, cleanup after every scenario;
 │       │   │                             # CommonHooks: once per run, before all scenarios (the orphan sweep)
 │       │   ├── Cleanup/                  # Unit tests of framework code, in the package they test (OrphanSweepTest)
-│       │   ├── Conventions/              # Convention tests: feature files follow the tag and step rules
+│       │   ├── Conventions/              # Convention tests: feature-file rules and architecture rules (ArchUnit)
 │       │   └── Utilities/                # (RetryTest)
 │       └── resources/                    # Non-Java files the tests read, loaded from the classpath
 │           ├── features/                 # One feature file per API (<Name>Api.feature)
@@ -132,7 +132,7 @@ the live practice API; the unit tests (`RetryTest`, `OrphanSweepTest`) and the c
 | By tag                | `mvn test -Dcucumber.filter.tags="@AddPlace"`                 |
 | One scenario          | Green arrow next to the scenario in the `.feature` file       |
 | Unit tests            | Green arrow next to `RetryTest` or `OrphanSweepTest`; `mvn test` runs them too |
-| Convention tests      | Green arrow next to `FeatureFileConventionsTest`; `mvn test` runs them too |
+| Convention tests      | Green arrow next to `FeatureFileConventionsTest` or `ArchitectureConventionsTest`; `mvn test` runs them too |
 
 Tags: `@PlaceApi`, `@ProductApi` and `@OrderApi` (every scenario of that API), `@AddPlace`, `@DeletePlace`,
 `@CreateProduct`, `@DeleteProduct`, `@CreateOrder`, `@DeleteOrder`, `@Smoke`.
@@ -289,6 +289,20 @@ Each rule reports every violation at once, one per line, with the file, line and
 (`Assertions.assertNoViolations`). Tags go on the Feature or the Scenario, never on an `Examples:` block, so every
 "exactly one" count sees them. A file with a `Rule:` block stops the tests with an error instead of being skipped. To add a tag: a new API needs no change; a new kind of scenario adds its verb to
 `ACTION_VERBS`, and a new kind of run adds its tag to `RUN_TAGS` (both in `FeatureFileReader`).
+
+`Conventions/ArchitectureConventionsTest` checks the code structure with ArchUnit (`Conventions/ArchitectureCheck`
+imports the compiled classes once, without JARs or JDK classes). It calls no API and runs with `mvn test`.
+
+| Rule                                 | What it checks                                                                   |
+|--------------------------------------|----------------------------------------------------------------------------------|
+| `pojoSettersReturnTheirOwnClass`     | every public `set…` method in `Pojo` returns its own class, so bodies are built in one chain |
+| `everyThenStepAsserts`               | every `@Then` calls `Assertions`, directly or through a method of its own class (one level) |
+| `stepAndHookClassesNeverCallGiven`   | step and hook classes build requests through the Api classes, never with `given()` |
+| `apiClassesNeverAssert`              | Api classes build and send requests; callers decide what to check                |
+| `frameworkNeverDependsOnTestCode`    | `src/main` never uses step, runner or convention classes, Cucumber or JUnit (unit tests in the same packages may) |
+| `noClassUsesStandardStreams`         | no `System.out`/`System.err`; output goes through `Log`                          |
+
+Like the feature-file rules, each reports every violation in one run, one per line, with the class, method and line.
 
 ### Scenario state, hooks and the API layer
 

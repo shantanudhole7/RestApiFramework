@@ -32,7 +32,7 @@ src/
 │   │   └── Hooks/                              # One hook class per API (<Name>Hooks): setup and cleanup;
 │   │                                           # CommonHooks: hooks for the whole run (@BeforeAll orphan sweep)
 │   ├── Cleanup/OrphanSweepTest                 # Unit tests, in the package of the class they test
-│   ├── Conventions/                            # Convention tests of the feature files (FeatureFileConventionsTest)
+│   ├── Conventions/                            # Convention tests: feature files (Gherkin) and architecture (ArchUnit)
 │   └── Utilities/RetryTest
 └── test/resources/                             # Non-Java files the tests read, from the classpath
     ├── features/                               # One feature file per API (<Name>Api.feature)
@@ -75,7 +75,8 @@ src/
 
 ## 3. POJOs
 
-- Private fields, a getter for each, and a **fluent setter** that returns `this`:
+- Private fields, a getter for each, and a **fluent setter** that returns `this` (enforced by
+  `ArchitectureConventionsTest`):
 
   ```java
   public AddPlace setName(String name) {
@@ -161,7 +162,7 @@ src/
 ## 9. Logging
 
 - Use only `Logger.Log`: `logInformation`, `logWarning`, `logError`, via static import.
-  Never use `System.out.println`.
+  Never use `System.out.println` (enforced by `ArchitectureConventionsTest`).
 - Log actions at INFO in plain language, including the values involved.
 - Log a warning for something unexpected that doesn't fail the test (missing key, missing JSON path),
   and an error before re-throwing an exception.
@@ -271,6 +272,8 @@ Feature: Place API
 - Use every step parameter. A parameter that the body ignores (or a value hard-coded instead of it)
   makes the feature lie about what is tested.
 - Keep state between steps in `TestContext` (§17), never in fields of the step class.
+- Every `@Then` verifies its outcome through `Assertions`, in the step or in a method of its own class; a Then step
+  that only logs fails `ArchitectureConventionsTest`. Steps and hooks never call `given()`; Api classes never assert.
 - The HTTP-call step (in `CommonStepDefinition`) accepts any REST Assured `Method` (case-insensitive) and sends through `ApiClient`,
   which uses `request(Method, path)`. An unknown method logs an error and throws `IllegalArgumentException`, so a typo fails clearly.
 - Steps that send a request call `ApiClient.send(...)`; a step class never calls another step class's step methods.
@@ -373,7 +376,7 @@ Feature: Place API
 - [ ] Every negative check can fail: a "no longer found" step fetches the id of the thing that was deleted
 - [ ] Framework logic that the live API can't trigger (retries, failure paths, selection rules) has a unit test, and
   `RetryTest` and `OrphanSweepTest` pass
-- [ ] `FeatureFileConventionsTest` passes (tags and Then steps of every feature file)
+- [ ] `FeatureFileConventionsTest` and `ArchitectureConventionsTest` pass
 - [ ] After a run that calls the e-commerce API, no token, password or email appears in requestLogs.txt or
   `target/reporting-labs/index.html`; after adding or changing an API, add any new personal-data key to
   `reporting-labs.maskKeys` first

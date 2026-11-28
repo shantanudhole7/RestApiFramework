@@ -7,9 +7,11 @@ import org.junit.Test;
 
 import static Conventions.ArchitectureCheck.CALL_ASSERTIONS;
 import static Conventions.ArchitectureCheck.RETURN_THEIR_OWN_CLASS;
+import static Conventions.ArchitectureCheck.assertFrameworkRule;
 import static Conventions.ArchitectureCheck.assertRule;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS;
 
 /** Architecture convention tests: rules about code structure that every class must follow. Calls no API. */
 public class ArchitectureConventionsTest {
@@ -59,5 +61,21 @@ public class ArchitectureConventionsTest {
 		                           .dependOnClassesThat()
 		                           .resideInAPackage("Assertion");
 		assertRule("Verify Api classes never assert", rule);
+	}
+
+	/** Framework code (src/main) works under any test runner: it never depends on test code or test libraries. */
+	@Test
+	public void frameworkNeverDependsOnTestCode() {
+		ArchRule rule = noClasses().should()
+		                           .dependOnClassesThat()
+		                           .resideInAnyPackage("StepDefinition..", "cucumber..", "Conventions..",
+		                                               "io.cucumber..", "org.junit..");
+		assertFrameworkRule("Verify framework code never depends on test code or test libraries", rule);
+	}
+
+	/** All output goes through Log, so it reaches the console and the run's log file with a timestamp. */
+	@Test
+	public void noClassUsesStandardStreams() {
+		assertRule("Verify no class writes to System.out or System.err", NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS);
 	}
 }

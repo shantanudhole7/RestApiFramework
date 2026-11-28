@@ -23,6 +23,9 @@ final class ArchitectureCheck {
 	/** The project's own classes (src/main and src/test, without JARs or JDK classes), imported once for all rules. */
 	private static final JavaClasses CLASSES = importProjectClasses();
 
+	/** The framework's classes only (src/main), for rules about what framework code may depend on. */
+	private static final JavaClasses FRAMEWORK_CLASSES = importFrameworkClasses();
+
 	/** Name of the class every check must go through, so it is logged as PASS/FAIL. */
 	private static final String ASSERTIONS_CLASS = "Assertion.Assertions";
 
@@ -72,6 +75,20 @@ final class ArchitectureCheck {
 	}
 
 	/**
+	 * Evaluate a rule against the framework's classes only (src/main) and report every violation through
+	 * Assertions.assertNoViolations.
+	 *
+	 * @param description what the rule checks, starting with "Verify"
+	 * @param rule        the ArchUnit rule
+	 */
+	static void assertFrameworkRule(String description, ArchRule rule) {
+		List<String> violations = rule.evaluate(FRAMEWORK_CLASSES)
+		                              .getFailureReport()
+		                              .getDetails();
+		assertNoViolations(description, violations);
+	}
+
+	/**
 	 * Check whether a method calls Assertions itself.
 	 *
 	 * @param method the method to inspect
@@ -102,10 +119,16 @@ final class ArchitectureCheck {
 		             .anyMatch(ArchitectureCheck::callsAssertions);
 	}
 
+	private static JavaClasses importFrameworkClasses() {
+		return new ClassFileImporter().withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_ARCHIVES)
+		                              .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+		                              .importClasspath();
+	}
+
 	/**
-	 * Import the project's own classes from the classpath, without JARs or JDK classes.
+	 * Import the framework's classes only (src/main), without tests, JARs or JDK classes.
 	 *
-	 * @return the classes of src/main and src/test
+	 * @return the classes of src/main
 	 */
 	private static JavaClasses importProjectClasses() {
 		return new ClassFileImporter().withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_ARCHIVES)

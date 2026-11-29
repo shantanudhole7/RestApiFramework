@@ -28,6 +28,8 @@ Academy Place API and e-commerce (Product and Order) API. Study project, committ
 ## Commands
 
 - Compile everything, including test code: `mvn test-compile` (should end with BUILD SUCCESS)
+- Check code style: green arrow next to `CodeStyleConventionsTest`, or `mvn test "-Dtest=*ConventionsTest"` (all
+  convention tests, no API)
 - Run all scenarios: `mvn test`, or run `TestRunner` in IntelliJ (green arrow next to the class)
 - Run by tag: `mvn test -Dcucumber.filter.tags="@AddPlace"`
 - Run one scenario: green arrow next to it in the `.feature` file
@@ -81,6 +83,8 @@ Tests, `src/test/java/`:
 - `Conventions/FeatureFileConventionsTest` convention tests of the feature files (5 rules: owner, feature and API
   tags; priority and severity; a Then step; action and run tags; allowed tags); `Conventions/FeatureFileReader` finds and parses the files and holds
   the tag rules (`ACTION_VERBS`, `RUN_TAGS`, `PRIORITY_TAGS`, `SEVERITY_TAGS`)
+- `Conventions/CodeStyleConventionsTest` runs Checkstyle with `checkstyle.xml` on every `.java` file in `src/main/java`
+  and `src/test/java`; `Conventions/CodeStyleCheck` finds the files, runs Checkstyle and collects the violations
 
 Test files, `src/test/resources/`:
 - `features/` one feature file per API (`<Name>Api.feature`)
@@ -88,6 +92,8 @@ Test files, `src/test/resources/`:
 - `files/` (test files, e.g. the placeholder product image), `logback-test.xml` (log format and outputs),
   `reporting-labs.properties` (report title,
   BDD steps, `maskKeys`)
+
+- `checkstyle.xml` (project root): the Checkstyle code-style rules, run by `CodeStyleConventionsTest`
 
 - Generated, never edit or commit: `target/`, `requestLogs.txt`, `reporting-labs.history.json` (Reporting Labs run
   history)
@@ -110,6 +116,8 @@ Test files, `src/test/resources/`:
 - Step definition annotations match the feature text exactly; unimplemented steps throw `PendingException`,
   never an empty body.
 - Step definitions need Javadoc only when their behaviour isn't obvious from the step text.
+- Checkstyle (`checkstyle.xml`) enforces imports, Javadoc, braces, empty blocks and the 120-character line limit;
+  a violation fails `CodeStyleConventionsTest`.
 
 ## Gotchas
 
@@ -166,8 +174,8 @@ Test files, `src/test/resources/`:
 - A `@Then` without an `Assertions` call, a POJO setter that doesn't return its class, `given()` in a step or hook,
   an assertion in an Api class, a test library in `src/main` or a `System.out` now fails `ArchitectureConventionsTest`.
   The framework rule reads `target/classes` only, so unit tests in the same packages may use JUnit.
-- `RetryTest`, `OrphanSweepTest`, `FeatureFileConventionsTest` and `ArchitectureConventionsTest` run without the API; `mvn test` runs them together
-  with `TestRunner`.
+- `RetryTest`, `OrphanSweepTest`, `FeatureFileConventionsTest`, `ArchitectureConventionsTest` and
+  `CodeStyleConventionsTest` run without the API; `mvn test` runs them together with `TestRunner`.
 - A new or changed tag fails `FeatureFileConventionsTest` until it fits the rules; the message lists what is allowed.
   A new API needs no change (`@feature:Cart` allows `@CartApi`, `@CreateCart`, …); a new verb goes in `ACTION_VERBS`,
   a new run tag in `RUN_TAGS`. `@normal` severity is not used on purpose. `@owner:`/`@feature:` are allowed on the
@@ -203,6 +211,15 @@ Test files, `src/test/resources/`:
   files, so older classes keep the old settings (`Nothing to compile - all classes are up to date`).
 - Get All Products is a POST without a body, so `ProductApi.getAllProducts` sets `ContentType.JSON`: without it REST
   Assured sends its default form charset (ISO-8859-1), which this API rejects with 500.
+- Checkstyle runs as a convention test, not a Maven plugin, so style, feature-file and architecture violations are
+  reported in the same run. Like every test, a failure doesn't fail `mvn test` (`testFailureIgnore`); check the results.
+- `CodeStyleCheck` reads the sources from `user.dir` (sources aren't on the classpath), so tests must start in the
+  project root, as Maven and IntelliJ do. It reads `.java` files only (never `secrets.properties`), and it stops with
+  an error if a source folder is missing or has no Java files.
+- The Checkstyle engine stays on 10.x: 11.x and later need Java 17 to run, and the project builds on Java 11.
+- `MissingJavadocMethod` checks a method by its effective scope: a `public` method of a package-private class counts
+  as package scope and isn't checked. `@Test` and step methods are exempt (`allowedAnnotations`); hooks are not.
+- `checkstyle.xml` is lowercase on purpose: Windows ignores case, Linux (CI) doesn't find `Checkstyle.xml`.
 
 ## Decisions log
 
@@ -322,3 +339,8 @@ Add one line per decision so future sessions keep it.
   a method of its own class.
 - 2026-11-28: A test class holds only its tests; helpers live in a package-private class beside it, named after what
   it does (`FeatureFileReader`, `ArchitectureCheck`), never `…Helper`.
+- 2026-11-29: Code style is enforced by Checkstyle 10.26.1 run from a convention test
+  (`Conventions/CodeStyleConventionsTest`, engine in test scope), not the Maven plugin: style, feature-file and
+  architecture violations are all reported in one run through `assertNoViolations`, instead of the first failing check
+  hiding the rest. `checkstyle.xml` lives in the project root; it stays on 10.x to keep Java 11 builds. `PackageName` is
+  left out (packages are PascalCase); `EmptyCatchBlock` is on. Every rule was proven to fail with a throwaway probe class.

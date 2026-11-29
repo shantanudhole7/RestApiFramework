@@ -32,7 +32,7 @@ src/
 │   │   └── Hooks/                              # One hook class per API (<Name>Hooks): setup and cleanup;
 │   │                                           # CommonHooks: hooks for the whole run (@BeforeAll orphan sweep)
 │   ├── Cleanup/OrphanSweepTest                 # Unit tests, in the package of the class they test
-│   ├── Conventions/                            # Convention tests: feature files (Gherkin) and architecture (ArchUnit)
+│   ├── Conventions/                            # Convention tests: feature files, architecture (ArchUnit), code style
 │   └── Utilities/RetryTest
 └── test/resources/                             # Non-Java files the tests read, from the classpath
     ├── features/                               # One feature file per API (<Name>Api.feature)
@@ -184,13 +184,19 @@ src/
 
 ## 11. Formatting
 
-- Single-class imports (`import java.io.IOException;`), no wildcards. The only exception is a static
-  import of this project's own helpers (`import static Logger.Log.*;`).
+- Single-class imports (`import java.io.IOException;`), no wildcards, static imports included
+  (`import static Logger.Log.logInformation;`). Checkstyle's `AvoidStarImport` enforces it.
 - Reformat Java files before committing: **Ctrl+Alt+L** (format) and **Ctrl+Alt+O** (optimize imports) in
   IntelliJ. Don't reformat Markdown files; it breaks code samples.
 - One builder call per line for long chains (`RequestSpecBuilder`, fluent setters).
 - No blank line directly after an opening `{`.
 - Braces on every `if` / `else`, even for a single line.
+- Checkstyle (`checkstyle.xml` in the project root) enforces these rules through `Conventions/CodeStyleConventionsTest`,
+  reported with the other convention tests: 120-character lines, single-class and no unused or redundant imports, Javadoc on every class
+  (package-private included) and public method (`@Test` and step methods exempt, hooks not), braces, and no empty
+  block or `catch` without a comment explaining why. `PackageName` is left out: packages are PascalCase.
+- Checkstyle checks `.java` files only, so no tool reads `secrets.properties`. A new rule is added
+  to `checkstyle.xml` and proven to fail with a throwaway class before it is committed.
 
 ## 12. Dependencies
 
@@ -201,6 +207,8 @@ src/
 - Prefer a current version when adding a dependency; check mvnrepository first.
 - Every build plugin in `pom.xml` has a pinned `<version>`, so Maven never picks a default that differs between
   machines. To change one, pin the new version in its own commit.
+- Code checks run as convention tests (test-scope libraries, reported through `assertNoViolations`), not as build
+  plugins, so one run reports every problem. The Checkstyle engine stays on 10.x: 11.x and later need Java 17 to run.
 
 ## 13. Test data
 
@@ -380,7 +388,8 @@ Feature: Place API
 - [ ] Every negative check can fail: a "no longer found" step fetches the id of the thing that was deleted
 - [ ] Framework logic that the live API can't trigger (retries, failure paths, selection rules) has a unit test, and
   `RetryTest` and `OrphanSweepTest` pass
-- [ ] `FeatureFileConventionsTest` and `ArchitectureConventionsTest` pass
+- [ ] `FeatureFileConventionsTest`, `ArchitectureConventionsTest` and `CodeStyleConventionsTest` pass
+  (`mvn test "-Dtest=*ConventionsTest"`)
 - [ ] After a run that calls the e-commerce API, no token, password or email appears in requestLogs.txt or
   `target/reporting-labs/index.html`; after adding or changing an API, add any new personal-data key to
   `reporting-labs.maskKeys` first

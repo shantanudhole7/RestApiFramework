@@ -320,3 +320,5 @@ Add one line per decision so future sessions keep it.
   only, test scope): violations are reported through `Assertions.assertNoViolations` like every other check, and the
   classes are imported once without JARs or JDK classes. "Every Then asserts" looks one level deep: the step itself or
   a method of its own class.
+- 2026-11-28: A test class holds only its tests; helpers live in a package-private class beside it, named after what
+  it does (`FeatureFileReader`, `ArchitectureCheck`), never `…Helper`.

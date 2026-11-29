@@ -328,6 +328,10 @@ Feature: Place API
   (`ResponseBuilder`), in the same package as the class under test (`Utilities/RetryTest`). Each test checks the
   result and how many calls were made, so it fails if the behaviour is wrong. Rules that depend on time take the
   clock as a parameter (`Instant now`), so a test can fix it (`Cleanup/OrphanSweepTest`).
+- A test class contains only its `@Test` methods. Reading, parsing, importing, shared conditions and other helper
+  logic go into a separate package-private `final` class in the same package, named after what it does
+  (`FeatureFileReader`, `ArchitectureCheck`), never `…Helper`. Framework logic lives in `src/main`, and its unit test
+  only tests it (`Retry` / `RetryTest`).
 - Hooks for the whole run go in `CommonHooks` (`@BeforeAll`, `public static void`, no `TestContext`). They must never
   throw: an exception there aborts the whole run, including scenarios that don't need that API. Wrap only the call that
   can fail in `try`, so the `catch` message is always true, then log a warning and return. Catch

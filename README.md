@@ -18,6 +18,7 @@ built from POJOs and a shared request specification, and every check is logged a
 | PicoContainer    | Injects one shared TestContext per scenario into steps and hooks |
 | Reporting Labs   | One-file HTML report: scenarios, steps, API calls, history       |
 | SLF4J + Logback  | Framework logging: console and one log file per run              |
+| Checkstyle       | Code style, as a convention test: imports, Javadoc, braces, lines |
 
 ---
 
@@ -52,7 +53,7 @@ RestApiFramework/
 │       │   │   └── Hooks/                # One hook class per API (<Name>Hooks): setup by tag, cleanup after every scenario;
 │       │   │                             # CommonHooks: once per run, before all scenarios (the orphan sweep)
 │       │   ├── Cleanup/                  # Unit tests of framework code, in the package they test (OrphanSweepTest)
-│       │   ├── Conventions/              # Convention tests: feature-file rules and architecture rules (ArchUnit)
+│       │   ├── Conventions/              # Convention tests: feature files, architecture (ArchUnit), code style (Checkstyle)
 │       │   └── Utilities/                # (RetryTest)
 │       └── resources/                    # Non-Java files the tests read, loaded from the classpath
 │           ├── features/                 # One feature file per API (<Name>Api.feature)
@@ -61,6 +62,7 @@ RestApiFramework/
 │           ├── secrets.properties.example   # Template for the git-ignored secrets.properties
 │           ├── logback-test.xml          # Log format and outputs
 │           └── reporting-labs.properties # Reporting Labs: title, BDD steps, masked keys
+├── checkstyle.xml                        # Code-style rules (Checkstyle), checked by CodeStyleConventionsTest
 ├── CLAUDE.md                             # Project context and rules for Claude Code
 ├── pom.xml                               # Dependencies and plugins
 └── README.md
@@ -124,7 +126,7 @@ SUCCESS**.
 
 Config and feature files are loaded from the classpath, so tests can be started from any folder. The scenarios call
 the live practice API; the unit tests (`RetryTest`, `OrphanSweepTest`) and the convention tests
-(`FeatureFileConventionsTest`) don't call any API.
+(`FeatureFileConventionsTest`, `ArchitectureConventionsTest`, `CodeStyleConventionsTest`) don't call any API.
 
 | Goal                  | Command                                                       |
 |-----------------------|---------------------------------------------------------------|
@@ -132,7 +134,8 @@ the live practice API; the unit tests (`RetryTest`, `OrphanSweepTest`) and the c
 | By tag                | `mvn test -Dcucumber.filter.tags="@AddPlace"`                 |
 | One scenario          | Green arrow next to the scenario in the `.feature` file       |
 | Unit tests            | Green arrow next to `RetryTest` or `OrphanSweepTest`; `mvn test` runs them too |
-| Convention tests      | Green arrow next to `FeatureFileConventionsTest` or `ArchitectureConventionsTest`; `mvn test` runs them too |
+| Convention tests      | Green arrow next to `FeatureFileConventionsTest`, `ArchitectureConventionsTest` or `CodeStyleConventionsTest`; `mvn test` runs them too |
+| Convention tests only | `mvn test "-Dtest=*ConventionsTest"` (no API calls)              |
 
 Tags: `@PlaceApi`, `@ProductApi` and `@OrderApi` (every scenario of that API), `@AddPlace`, `@DeletePlace`,
 `@CreateProduct`, `@DeleteProduct`, `@CreateOrder`, `@DeleteOrder`, `@Smoke`.
@@ -303,6 +306,29 @@ imports the compiled classes once, without JARs or JDK classes). It calls no API
 | `noClassUsesStandardStreams`         | no `System.out`/`System.err`; output goes through `Log`                          |
 
 Like the feature-file rules, each reports every violation in one run, one per line, with the class, method and line.
+
+### Code style (Checkstyle)
+
+`Conventions/CodeStyleConventionsTest` runs Checkstyle with `checkstyle.xml` on every `.java` file in `src/main/java`
+and `src/test/java` (`Conventions/CodeStyleCheck` finds the files and collects the violations). It reports through
+`assertNoViolations` like the other convention tests, so style, feature-file and architecture problems all appear in
+the same run, and the scenarios still run.
+
+| Rule                    | What it checks                                                                      |
+|-------------------------|-------------------------------------------------------------------------------------|
+| `LineLength`            | at most 120 characters per line (a tab counts as 4)                                 |
+| `AvoidStarImport`       | single-class imports, no `*`                                                        |
+| `UnusedImports`         | no unused imports                                                                   |
+| `RedundantImport`       | no duplicate or `java.lang` imports                                                 |
+| `MissingJavadocType`    | Javadoc on every class, package-private ones included                               |
+| `MissingJavadocMethod`  | Javadoc on every public method, except `@Test` and step methods                     |
+| `NeedBraces`            | braces on every `if`, `else`, `for`, `while` and `do`                               |
+| `EmptyBlock`            | no empty block unless it holds a comment explaining why                             |
+| `EmptyCatchBlock`       | no empty `catch` unless it holds a comment explaining why                           |
+
+`PackageName` is left out on purpose: the packages are PascalCase. Only `.java` files are checked, so Checkstyle
+never reads `secrets.properties`. The sources are read from the project root (`user.dir`), because they aren't on the
+classpath. The engine is a test-scope dependency and stays on 10.x, the last line that runs on Java 11.
 
 ### Scenario state, hooks and the API layer
 

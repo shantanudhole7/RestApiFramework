@@ -12,6 +12,8 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!-- One version for every Reporting Labs artifact -->
         <reporting-labs.version>0.1.35</reporting-labs.version>
+        <!-- Checkstyle engine version; 10.x is the last line that runs on Java 11 -->
+        <checkstyle.version>10.26.1</checkstyle.version>
     </properties>
 
     <dependencies>
@@ -99,6 +101,15 @@
             <groupId>com.tngtech.archunit</groupId>
             <artifactId>archunit</artifactId>
             <version>1.5.1</version>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- Checkstyle engine: runs checkstyle.xml from CodeStyleConventionsTest.
+         Checkstyle 10.x is compatible with Java 11. -->
+        <dependency>
+            <groupId>com.puppycrawl.tools</groupId>
+            <artifactId>checkstyle</artifactId>
+            <version>${checkstyle.version}</version>
             <scope>test</scope>
         </dependency>
 

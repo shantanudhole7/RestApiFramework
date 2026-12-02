@@ -13,7 +13,9 @@ import static Logger.Log.logInformation;
 import static Specification.Specifications.AUTHORIZATION_HEADER;
 import static Specification.Specifications.defaultResponseSpecification;
 import static Specification.Specifications.ecomStatusOnlyRequestSpecification;
+import static Utilities.ResponseUtils.getJsonPath;
 import static io.restassured.RestAssured.given;
+import static java.net.HttpURLConnection.HTTP_BAD_REQUEST;
 
 /** Builds and sends Order API requests with the session's token; callers assert. */
 public class OrderApi {
@@ -114,6 +116,20 @@ public class OrderApi {
 		                            .spec(defaultResponseSpecification())
 		                            .extract()
 		                            .response();
+	}
+
+	/**
+	 * Check whether a delete failed only because the order no longer exists.
+	 *
+	 * @param response the delete-order response
+	 * @return true for 400 with the "Order not found" message
+	 */
+	public static boolean isOrderNotFound(Response response) {
+		if (response.statusCode() != HTTP_BAD_REQUEST) {
+			return false;
+		}
+		String message = getJsonPath(response, "message");
+		return message != null && message.startsWith(ORDER_NOT_FOUND_MESSAGE);
 	}
 
 	/**

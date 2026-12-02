@@ -14,12 +14,10 @@ import io.restassured.response.Response;
 import java.io.IOException;
 import java.util.List;
 
-import static Api.OrderApi.ORDER_NOT_FOUND_MESSAGE;
+import static Api.OrderApi.isOrderNotFound;
 import static Logger.Log.logInformation;
 import static Logger.Log.logWarning;
-import static Utilities.ResponseUtils.getJsonPath;
 import static Utilities.Retry.sendWithRetry;
-import static java.net.HttpURLConnection.HTTP_BAD_REQUEST;
 import static java.net.HttpURLConnection.HTTP_OK;
 
 /**
@@ -81,16 +79,6 @@ public class OrderHooks {
 				testContext.markCleanupFailed(GlobalEnum.CREATE_ORDER);
 			}
 		}
-	}
-
-	/**
-	 * @param response response of a Delete Order call
-	 * @return true if the API reports the order as not found (400 with "Order not found…")
-	 */
-	private boolean isOrderNotFound(Response response) {
-		String message = getJsonPath(response, "message");
-		return response.statusCode() == HTTP_BAD_REQUEST && message != null && message.startsWith(
-				ORDER_NOT_FOUND_MESSAGE);
 	}
 
 	/**

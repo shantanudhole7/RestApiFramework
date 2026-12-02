@@ -4,7 +4,6 @@ import Api.OrderApi;
 import Api.ProductApi;
 import ApiDataBuilder.ProductApiDataBuilder;
 import Context.AuthSession;
-import Utilities.ConfigReader;
 import io.restassured.response.Response;
 
 import java.io.IOException;
@@ -16,13 +15,12 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-import static Api.OrderApi.ORDER_NOT_FOUND_MESSAGE;
-import static Api.ProductApi.PRODUCT_NOT_FOUND_MESSAGE;
+import static Api.OrderApi.isOrderNotFound;
+import static Api.ProductApi.isProductNotFound;
 import static Logger.Log.logInformation;
 import static Logger.Log.logWarning;
-import static Utilities.ResponseUtils.getJsonPath;
+import static Utilities.ConfigReader.getPropertiesValue;
 import static Utilities.Retry.sendWithRetry;
-import static java.net.HttpURLConnection.HTTP_BAD_REQUEST;
 import static java.net.HttpURLConnection.HTTP_OK;
 
 /**
@@ -49,7 +47,7 @@ public final class OrphanSweep {
 	 */
 	public static void run(AuthSession session) {
 		try {
-			int minAgeMinutes = Integer.parseInt(ConfigReader.getPropertiesValue(SWEEP_MIN_AGE));
+			int minAgeMinutes = Integer.parseInt(getPropertiesValue(SWEEP_MIN_AGE));
 			Duration minAge = Duration.ofMinutes(minAgeMinutes);
 			Instant now = Instant.now();
 
@@ -180,11 +178,10 @@ public final class OrphanSweep {
 	 * @param now                  the fixed current time used for evaluation
 	 * @param minAge               the minimum age required for cleanup
 	 * @param referencedProductIds ids of products that remaining orders still reference; these are kept
-	 * @return the number of products that could not be deleted
 	 * @throws IOException if Global.properties cannot be read or requestLogs.txt cannot be created
 	 */
-	private static int sweepProducts(AuthSession session, Instant now, Duration minAge,
-	                                 Set<String> referencedProductIds) throws IOException {
+	private static void sweepProducts(AuthSession session, Instant now, Duration minAge,
+	                                  Set<String> referencedProductIds) throws IOException {
 		int deletedProducts = 0;
 		int failedProducts = 0;
 		ProductApi productApi = new ProductApi();
@@ -192,13 +189,13 @@ public final class OrphanSweep {
 		int status = productResponse.statusCode();
 		if (status != HTTP_OK) {
 			logWarning("Orphan sweep: could not fetch products, status " + status + ", product sweep skipped");
-			return 0;
+			return;
 		}
 		List<Map<String, Object>> products = productResponse.jsonPath()
 		                                                    .getList("data");
 		if (products == null) {
 			logWarning("Orphan sweep: no product list in the response, product sweep skipped");
-			return 0;
+			return;
 		}
 		for (Map<String, Object> product : products) {
 			String productId = readText(product, "_id");
@@ -226,35 +223,6 @@ public final class OrphanSweep {
 			}
 		}
 		logInformation("Orphan sweep: deleted " + deletedProducts + " product(s), " + failedProducts + " failed");
-		return failedProducts;
-	}
-
-	/**
-	 * Check whether a delete failed only because the order no longer exists.
-	 *
-	 * @param response the delete-order response
-	 * @return true for 400 with the "Order not found" message
-	 */
-	private static boolean isOrderNotFound(Response response) {
-		if (response.statusCode() != HTTP_BAD_REQUEST) {
-			return false;
-		}
-		String message = getJsonPath(response, "message");
-		return message != null && message.startsWith(ORDER_NOT_FOUND_MESSAGE);
-	}
-
-	/**
-	 * Check whether a delete failed only because the product no longer exists.
-	 *
-	 * @param response response of a Delete Product call
-	 * @return true if the API reports the product as not found (400 with "Product not found…")
-	 */
-	private static boolean isProductNotFound(Response response) {
-		if (response.statusCode() != HTTP_BAD_REQUEST) {
-			return false;
-		}
-		String message = getJsonPath(response, "message");
-		return message != null && message.startsWith(PRODUCT_NOT_FOUND_MESSAGE);
 	}
 
 	/**

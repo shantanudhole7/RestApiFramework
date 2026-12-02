@@ -35,7 +35,7 @@ public final class Specifications {
 	/** Header whose value is masked as [ BLACKLISTED ] in requestLogs.txt. */
 	public static final String AUTHORIZATION_HEADER = "Authorization";
 
-	/** Request specification shared by every API call; built on first use, then reused for the whole run. */
+	/** Place API request specification; built on first use, then reused for the whole run. */
 	private static RequestSpecification requestSpecification;
 
 	/** Response specification shared by every API call; built on first use, then reused for the whole run. */
@@ -89,8 +89,7 @@ public final class Specifications {
 	}
 
 	/**
-	 * Build the base response specification shared by every Place API call:
-	 * expect JSON content type.
+	 * Build the response specification shared by every API call: expect JSON content type.
 	 * Built once per run and reused.
 	 *
 	 * @return the shared ResponseSpecification

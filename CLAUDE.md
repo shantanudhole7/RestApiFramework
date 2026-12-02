@@ -344,3 +344,9 @@ Add one line per decision so future sessions keep it.
   architecture violations are all reported in one run through `assertNoViolations`, instead of the first failing check
   hiding the rest. `checkstyle.xml` lives in the project root; it stays on 10.x to keep Java 11 builds. `PackageName` is
   left out (packages are PascalCase); `EmptyCatchBlock` is on. Every rule was proven to fail with a throwaway probe class.
+- 2026-12-02: "Not found" checks live in the Api class of their API (`OrderApi.isOrderNotFound`,
+  `ProductApi.isProductNotFound`), like the not-found messages they read; hooks and the orphan sweep call them
+  instead of keeping their own copies.
+- 2026-12-02: `Conventions/CodeStyleCheck` reading the sources from `user.dir` is the one exception to "never build a
+  path from `user.dir`": source files aren't on the classpath. It stops with a clear error when the tests don't start
+  in the project root.

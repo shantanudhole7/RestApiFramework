@@ -14,7 +14,9 @@ import static Logger.Log.logInformation;
 import static Specification.Specifications.AUTHORIZATION_HEADER;
 import static Specification.Specifications.defaultResponseSpecification;
 import static Specification.Specifications.ecomRequestSpecification;
+import static Utilities.ResponseUtils.getJsonPath;
 import static io.restassured.RestAssured.given;
+import static java.net.HttpURLConnection.HTTP_BAD_REQUEST;
 
 /**
  * Builds and sends Product API requests with the session's token; callers assert.
@@ -128,6 +130,20 @@ public class ProductApi {
 		              .spec(defaultResponseSpecification())
 		              .extract()
 		              .response();
+	}
+
+	/**
+	 * Check whether a delete failed only because the product no longer exists.
+	 *
+	 * @param response response of a Delete Product call
+	 * @return true if the API reports the product as not found (400 with "Product not found…")
+	 */
+	public static boolean isProductNotFound(Response response) {
+		if (response.statusCode() != HTTP_BAD_REQUEST) {
+			return false;
+		}
+		String message = getJsonPath(response, "message");
+		return message != null && message.startsWith(PRODUCT_NOT_FOUND_MESSAGE);
 	}
 
 	/**

@@ -1,14 +1,13 @@
 package Conventions;
 
-
 import com.puppycrawl.tools.checkstyle.Checker;
 import com.puppycrawl.tools.checkstyle.ConfigurationLoader;
 import com.puppycrawl.tools.checkstyle.PropertiesExpander;
 import com.puppycrawl.tools.checkstyle.api.AuditEvent;
 import com.puppycrawl.tools.checkstyle.api.AuditListener;
+import com.puppycrawl.tools.checkstyle.api.CheckstyleException;
 import com.puppycrawl.tools.checkstyle.api.Configuration;
 import com.puppycrawl.tools.checkstyle.api.SeverityLevel;
-import com.puppycrawl.tools.checkstyle.api.CheckstyleException;
 
 import java.io.File;
 import java.io.IOException;
@@ -39,18 +38,15 @@ final class CodeStyleCheck {
 	 */
 	static List<String> violations() {
 		Path projectRoot = Paths.get(System.getProperty("user.dir"));
-
 		Path configPath = projectRoot.resolve("checkstyle.xml");
 		if (!Files.exists(configPath)) {
-			throw new IllegalStateException(
-					"checkstyle.xml not found; run the tests from the project root");
+			throw new IllegalStateException("checkstyle.xml not found; run the tests from the project root");
 		}
 		List<File> files = findJavaFiles(projectRoot);
 		Configuration config;
 		try {
-			config = ConfigurationLoader.loadConfiguration(
-					configPath.toString(),
-					new PropertiesExpander(System.getProperties()));
+			config = ConfigurationLoader.loadConfiguration(configPath.toString(),
+			                                               new PropertiesExpander(System.getProperties()));
 		} catch (CheckstyleException exception) {
 			throw new IllegalStateException("Unable to load checkstyle.xml", exception);
 		}
@@ -79,23 +75,20 @@ final class CodeStyleCheck {
 	 */
 	private static List<File> findJavaFiles(Path projectRoot) {
 		List<File> files = new ArrayList<>();
-
 		for (String sourceDirectory : List.of("src/main/java", "src/test/java")) {
 			Path directory = projectRoot.resolve(sourceDirectory);
-
 			if (!Files.isDirectory(directory)) {
-				throw new IllegalStateException(
-						"Java source directory not found: " + directory);
+				throw new IllegalStateException("Java source directory not found: " + directory);
 			}
 			try (Stream<Path> paths = Files.walk(directory)) {
 				paths.filter(Files::isRegularFile)
-				     .filter(path -> path.toString().endsWith(".java"))
+				     .filter(path -> path.toString()
+				                         .endsWith(".java"))
 				     .sorted()
 				     .map(Path::toFile)
 				     .forEach(files::add);
 			} catch (IOException exception) {
-				throw new IllegalStateException(
-						"Unable to scan Java source directory: " + directory, exception);
+				throw new IllegalStateException("Unable to scan Java source directory: " + directory, exception);
 			}
 		}
 		if (files.isEmpty()) {
@@ -139,8 +132,7 @@ final class CodeStyleCheck {
 
 		@Override
 		public void addException(AuditEvent event, Throwable throwable) {
-			throw new IllegalStateException(
-					"Checkstyle exception in " + event.getFileName(), throwable);
+			throw new IllegalStateException("Checkstyle exception in " + event.getFileName(), throwable);
 		}
 
 		@Override

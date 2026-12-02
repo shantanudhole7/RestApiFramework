@@ -12,12 +12,10 @@ import io.restassured.response.Response;
 import java.io.IOException;
 import java.util.List;
 
-import static Api.ProductApi.PRODUCT_NOT_FOUND_MESSAGE;
+import static Api.ProductApi.isProductNotFound;
 import static Logger.Log.logInformation;
 import static Logger.Log.logWarning;
-import static Utilities.ResponseUtils.getJsonPath;
 import static Utilities.Retry.sendWithRetry;
-import static java.net.HttpURLConnection.HTTP_BAD_REQUEST;
 import static java.net.HttpURLConnection.HTTP_OK;
 
 /**
@@ -81,16 +79,6 @@ public class ProductHooks {
 				logWarning("Cleanup: could not delete product " + productId + " | " + e.getMessage());
 			}
 		}
-	}
-
-	/**
-	 * @param response response of a Delete Product call
-	 * @return true if the API reports the product as not found (400 with "Product not found…")
-	 */
-	private boolean isProductNotFound(Response response) {
-		String message = getJsonPath(response, "message");
-		return response.statusCode() == HTTP_BAD_REQUEST && message != null && message.startsWith(
-				PRODUCT_NOT_FOUND_MESSAGE);
 	}
 
 	/**

@@ -50,6 +50,17 @@ public class PlaceApi {
 		                                  .response();
 	}
 
+	public Response getPlace(String placeId) throws Exception {
+		System.out.println("Getting place " + placeId);
+		Thread.sleep(2000);
+		Response response = given().baseUri("https://rahulshettyacademy.com")
+					.queryParam("key", "qaclick123")
+					.queryParam("place_id", placeId)
+					.get("/maps/api/place/get/json");
+		assert response.statusCode() == 200;
+		return response;
+	}
+
 	/**
 	 * Build an Add Place request: the shared spec with the place as a JSON body.
 	 * Used by steps (which send it through the generic http request step) and by addPlace().

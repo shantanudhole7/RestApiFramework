@@ -67,8 +67,7 @@ Most severe file first. For each file, in this exact order:
      `IMPORTANT` (breaks a best-practice rule), or `SUGGESTION` (readability or consistency).
    - **Code**: a short quote of the line.
    - **Best-practice rule**: the section number and name, e.g. `§16 Feature files and step definitions`.
-3. **Score**: X/10
-4. **Recommended Fixes**: a short priority-ordered list (CRITICAL first, then IMPORTANT, then SUGGESTION), one line
+3. **Recommended Fixes**: a short priority-ordered list (CRITICAL first, then IMPORTANT, then SUGGESTION), one line
    each, just the action.
 
 ### 2. Clean files

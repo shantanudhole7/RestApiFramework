@@ -5,7 +5,8 @@ Academy Place API and e-commerce (Product and Order) API. Study project, committ
 
 - Coding standards: the `best-practices` skill (`.claude/skills/best-practices/SKILL.md`). Follow it for every
   POJO, utility, assertion, logger call, config value, endpoint, feature file or step definition.
-- Reviews: `/test-review` (all tests and framework code) or `/test-review <file>`.
+- Reviews: `/test-review` (all tests and framework code) or `/test-review <file>`. Every pull request also gets it
+  automatically on its changed files (`.github/workflows/ai-review.yml`).
 
 ## Rules for Claude (most important)
 
@@ -94,6 +95,7 @@ Test files, `src/test/resources/`:
   BDD steps, `maskKeys`)
 
 - `checkstyle.xml` (project root): the Checkstyle code-style rules, run by `CodeStyleConventionsTest`
+- `.github/workflows/ai-review.yml`: the AI review of every pull request (see Gotchas)
 
 - Generated, never edit or commit: `target/`, `requestLogs.txt`, `reporting-labs.history.json` (Reporting Labs run
   history)
@@ -220,6 +222,16 @@ Test files, `src/test/resources/`:
 - `MissingJavadocMethod` checks a method by its effective scope: a `public` method of a package-private class counts
   as package scope and isn't checked. `@Test` and step methods are exempt (`allowedAnnotations`); hooks are not.
 - `checkstyle.xml` is lowercase on purpose: Windows ignores case, Linux (CI) doesn't find `Checkstyle.xml`.
+- Every pull request that changes `src/`, `pom.xml` or `checkstyle.xml` gets an AI review (`.github/workflows/ai-review.yml`):
+  `/test-review` on the PR's changed files, posted by `github-actions[bot]` as inline comments plus one summary. It is
+  advisory: AI findings vary between runs in grouping and wording, so the convention tests are the gate. Drafts are
+  skipped, and a new push cancels the running review.
+- The AI review needs the `CLAUDE_CODE_OAUTH_TOKEN` repository secret (Settings → Secrets and variables → Actions,
+  created with `claude setup-token`); without it the job fails with "Environment variable validation failed". Each
+  run uses the Claude subscription. Pull requests from forks get no secrets, so they get no review.
+- The workflow passes `github_token`, so it runs from any branch and needs no Claude GitHub App. With the app's default
+  login, the workflow file would have to exist unchanged on `main` first.
+- The AI review reads CLAUDE.md and the skills from the PR's branch: a changed rule applies in CI only once pushed.
 
 ## Decisions log
 
@@ -350,3 +362,8 @@ Add one line per decision so future sessions keep it.
 - 2026-12-02: `Conventions/CodeStyleCheck` reading the sources from `user.dir` is the one exception to "never build a
   path from `user.dir`": source files aren't on the classpath. It stops with a clear error when the tests don't start
   in the project root.
+- 2026-12-05: Every pull request gets an AI review (`.github/workflows/ai-review.yml`: `anthropics/claude-code-action`
+  running `/test-review` on the changed files), posted as inline comments, so the review evidence comes from the PR's
+  own commit instead of a screenshot. It is advisory; the deterministic convention tests are the gate. `test-review`
+  gives no score, only the counts per severity and the verdict, which are defined by rule. Tried on a demo PR with 8
+  planted issues: all 8 found, about 1 minute per run.

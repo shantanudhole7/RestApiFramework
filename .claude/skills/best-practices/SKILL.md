@@ -234,6 +234,8 @@ Never commit build output, IDE files or local secrets. `.gitignore` covers:
 - Commit messages: imperative, describe the result — `Add API config, endpoint enum and request utilities`.
   Use a second `-m` for a bullet list of details when helpful.
 - Pull request description sections: **What**, **Changes**, **How to test**.
+- Every pull request gets an automatic AI review (`.github/workflows/ai-review.yml`); fix or answer each comment. It
+  is advisory: the convention tests are the gate.
 - After merging: delete the branch on GitHub, then locally
   `git switch main`, `git pull`, `git branch -D <type>/<name>`.
 
@@ -373,6 +375,7 @@ Feature: Place API
 ## Checklist before opening a pull request
 
 - [ ] Compiles: Maven → Lifecycle → test-compile shows BUILD SUCCESS
+- [ ] After opening the PR: every AI review comment is fixed or answered
 - [ ] Tests run: TestRunner passes (the build reports SUCCESS even when tests fail, so check the results)
 - [ ] No hard-coded settings, endpoints or secrets in Java code
 - [ ] Assertions go through `Assertions` with a specific `Verify ...` description, expected first

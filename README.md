@@ -27,7 +27,9 @@ built from POJOs and a shared request specification, and every check is logged a
 ```
 RestApiFramework/
 ├── .claude/skills/                       # best-practices (coding standards), test-review (/test-review)
-├── .github/CODEOWNERS                    # Every pull request needs the code owner's review
+├── .github/
+│   ├── CODEOWNERS                        # Every pull request needs the code owner's review
+│   └── workflows/ai-review.yml           # AI review of every pull request (inline comments)
 ├── src/
 │   ├── main/java/                        # THE FRAMEWORK: what the tests use; no test code here
 │   │   ├── Api/                          # One class per API (<Name>Api): builds and sends requests, no assertions;
@@ -533,6 +535,10 @@ git push
 Then open a pull request into `main` with a **What**, **Changes** and **How to test** section.
 Branch names start with `feature/`, `refactor/`, `fix/` or `chore/`.
 
+Every pull request that changes code gets an automatic AI review (`.github/workflows/ai-review.yml`): the
+`test-review` skill runs on the changed files and posts its findings as inline comments, plus one summary with the
+verdict. Fix or answer every comment. The review is advisory: the convention tests are the gate.
+
 ---
 
 ## Claude Code Skills
@@ -542,4 +548,4 @@ Branch names start with `feature/`, `refactor/`, `fix/` or `chore/`.
   automatically when writing or changing code.
 - **test-review:** reviews feature files, step definitions and framework code against those standards, including
   that every step matches its definition and uses its parameters. Run `/test-review` for everything, or
-  `/test-review <file>` for one file.
+  `/test-review <file>` for one file. It also runs automatically on every pull request's changed files.

@@ -1,7 +1,7 @@
 # CLAUDE.md — RestApiFramework
 
 REST API test automation framework built with Java, REST Assured, Cucumber and Maven, for the Rahul Shetty
-Academy Place API and e-commerce (Product and Order) API. Study project, committed step by step: each piece arrives through its own `feature/*`, `refactor/*`, `fix/*` or `chore/*` branch and pull request.
+Academy Place API and e-commerce (Product and Order) API. Study project, committed step by step: each piece arrives through its own `feature/*`, `refactor/*`, `fix/*`, `docs/*` or `chore/*` branch and pull request, squash-merged.
 
 - Coding standards: the `best-practices` skill (`.claude/skills/best-practices/SKILL.md`). Follow it for every
   POJO, utility, assertion, logger call, config value, endpoint, feature file or step definition.
@@ -96,6 +96,7 @@ Test files, `src/test/resources/`:
 
 - `checkstyle.xml` (project root): the Checkstyle code-style rules, run by `CodeStyleConventionsTest`
 - `.github/workflows/ai-review.yml`: the AI review of every pull request (see Gotchas)
+- `.github/pull_request_template.md`: the pull request description sections GitHub pre-fills
 
 - Generated, never edit or commit: `target/`, `requestLogs.txt`, `reporting-labs.history.json` (Reporting Labs run
   history)
@@ -367,3 +368,7 @@ Add one line per decision so future sessions keep it.
   own commit instead of a screenshot. It is advisory; the deterministic convention tests are the gate. `test-review`
   gives no score, only the counts per severity and the verdict, which are defined by rule. Tried on a demo PR with 8
   planted issues: all 8 found, about 1 minute per run.
+- 2026-12-06: Pull requests are squash-merged (the only merge option on GitHub; the remote branch is deleted
+  automatically), so `main` has one commit per pull request; local branches are deleted with `git branch -D`. Pull
+  request descriptions use Summary, Why, Changes, How to verify and Notes, pre-filled from
+  `.github/pull_request_template.md`. `docs/*` joins the branch types.

@@ -233,11 +233,14 @@ Never commit build output, IDE files or local secrets. `.gitignore` covers:
 - Stage files explicitly (`git add <files>`); check `git status` before committing.
 - Commit messages: imperative, describe the result — `Add API config, endpoint enum and request utilities`.
   Use a second `-m` for a bullet list of details when helpful.
-- Pull request description sections: **What**, **Changes**, **How to test**.
+- Pull request description sections: **Summary**, **Why**, **Changes**, **How to verify** (only what was actually
+  run) and **Notes**. GitHub pre-fills them from `.github/pull_request_template.md`.
 - Every pull request gets an automatic AI review (`.github/workflows/ai-review.yml`); fix or answer each comment. It
   is advisory: the convention tests are the gate.
-- After merging: delete the branch on GitHub, then locally
-  `git switch main`, `git pull`, `git branch -D <type>/<name>`.
+- Pull requests are squash-merged (the only merge option on GitHub): one commit on `main` per pull request, with the
+  PR title and description as its message. GitHub deletes the remote branch. Then locally `git switch main`,
+  `git pull`, `git branch -D <type>/<name>`: `-D`, because the squash commit is new, so Git can't see the branch as
+  merged. Before `-D`, `git diff main <type>/<name>` prints nothing when nothing would be lost.
 
 ## 16. Feature files and step definitions
 

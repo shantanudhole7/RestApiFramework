@@ -29,6 +29,7 @@ RestApiFramework/
 ├── .claude/skills/                       # best-practices (coding standards), test-review (/test-review)
 ├── .github/
 │   ├── CODEOWNERS                        # Every pull request needs the code owner's review
+│   ├── pull_request_template.md          # The description sections every pull request starts with
 │   └── workflows/ai-review.yml           # AI review of every pull request (inline comments)
 ├── src/
 │   ├── main/java/                        # THE FRAMEWORK: what the tests use; no test code here
@@ -532,8 +533,13 @@ git commit -m "Add <what changed>"
 git push
 ```
 
-Then open a pull request into `main` with a **What**, **Changes** and **How to test** section.
-Branch names start with `feature/`, `refactor/`, `fix/` or `chore/`.
+Then open a pull request into `main`. GitHub pre-fills its description from `.github/pull_request_template.md`:
+**Summary**, **Why**, **Changes**, **How to verify** (only what you actually ran) and **Notes**.
+Branch names start with `feature/`, `refactor/`, `fix/`, `docs/` or `chore/`.
+
+Pull requests are squash-merged: one commit on `main` per pull request. GitHub deletes the remote branch; delete the
+local one with `git switch main`, `git pull`, `git branch -D <type>/<name>` (`-D`, because the squash commit is new,
+so Git can't see the branch as merged).
 
 Every pull request that changes code gets an automatic AI review (`.github/workflows/ai-review.yml`): the
 `test-review` skill runs on the changed files and posts its findings as inline comments, plus one summary with the

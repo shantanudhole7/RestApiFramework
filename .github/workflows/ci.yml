@@ -1,0 +1,47 @@
+# CI: compiles the project and runs the unit and convention tests on every pull request and on every push to main.
+# No live API: the scenarios (TestRunner) need secrets and create real data, so they run locally only.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Read the code, nothing else
+permissions:
+  contents: read
+
+# A new push cancels the run for the previous commit of the same branch
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Unit and convention tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      # Java 11 is the project's minimum, so CI proves it on every pull request
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '11'
+          cache: maven
+
+      # *Test matches the unit tests and the 3 *ConventionsTest classes, but not TestRunner
+      - name: Run unit and convention tests (no API calls)
+        run: mvn -B test "-Dtest=*Test"
+
+      # Uploaded even when tests fail, which is when the results are needed
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            target/surefire-reports/
+            target/logs/

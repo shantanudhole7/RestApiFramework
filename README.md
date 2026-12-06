@@ -30,6 +30,7 @@ RestApiFramework/
 ├── .github/
 │   ├── CODEOWNERS                        # Every pull request needs the code owner's review
 │   ├── pull_request_template.md          # The description sections every pull request starts with
+│   ├── workflows/ci.yml                  # CI: unit and convention tests on every pull request
 │   └── workflows/ai-review.yml           # AI review of every pull request (inline comments)
 ├── src/
 │   ├── main/java/                        # THE FRAMEWORK: what the tests use; no test code here
@@ -147,8 +148,18 @@ Metadata tags for the Reporting Labs report use the library's own shapes: `@owne
 (on each Feature), `@P1 @critical` (create scenarios) and `@P2 @major` (delete scenarios). They also filter runs:
 `mvn test "-Dcucumber.filter.tags=@P1"`.
 
-**Note:** `pom.xml` sets `testFailureIgnore = true`, so Maven reports **BUILD SUCCESS even when scenarios fail**.
-Always check the test results in the console (`pretty` output) or the report.
+A failing test or scenario fails the build (**BUILD FAILURE**). The reports are still written, because they are
+produced during the run.
+
+### Continuous integration
+
+`.github/workflows/ci.yml` runs `mvn -B test "-Dtest=*Test"` on Java 11 for every pull request into `main` and every
+push to `main`: the unit and convention tests, in about 30 seconds. The scenarios (`TestRunner`) are not run in CI,
+because they need the e-commerce credentials and create real data on a public API; run them locally before opening
+a pull request. The test results and logs are uploaded as the `test-results` artifact, also when tests fail.
+
+`main` is protected by a ruleset: the **Unit and convention tests** check must pass, and every conversation (including
+AI review comments) must be resolved, before a pull request can be merged.
 
 ### Reports
 

@@ -117,13 +117,11 @@
 
     <build>
         <plugins>
+            <!-- Runs the tests; pinned. A failing test fails the build (no testFailureIgnore), so CI turns red on failures -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.4</version>
-                <configuration>
-                    <testFailureIgnore>true</testFailureIgnore>
-                </configuration>
             </plugin>
             <!-- Compiles with maven.compiler.release (needs 3.6+); pinned so every machine builds the same way -->
             <plugin>

@@ -36,6 +36,7 @@ Academy Place API and e-commerce (Product and Order) API. Study project, committ
 - Run one scenario: green arrow next to it in the `.feature` file
 - Quick report without Maven: open `target/cucumber-reports/cucumber.html` in a browser
 - Reporting Labs report: open `target/reporting-labs/index.html` in a browser (after running `TestRunner`)
+- What CI runs: `mvn test "-Dtest=*Test"` (unit and convention tests, no API); run it before pushing
 
 ## Layout
 
@@ -95,6 +96,7 @@ Test files, `src/test/resources/`:
   BDD steps, `maskKeys`)
 
 - `checkstyle.xml` (project root): the Checkstyle code-style rules, run by `CodeStyleConventionsTest`
+- `.github/workflows/ci.yml`: CI, the unit and convention tests on every pull request into `main` (see Gotchas)
 - `.github/workflows/ai-review.yml`: the AI review of every pull request (see Gotchas)
 - `.github/pull_request_template.md`: the pull request description sections GitHub pre-fills
 
@@ -124,8 +126,15 @@ Test files, `src/test/resources/`:
 
 ## Gotchas
 
-- `maven-surefire-plugin` has `testFailureIgnore = true` in `pom.xml`, so the build reports **BUILD SUCCESS even
-  when scenarios fail**. Always check the test results or the Cucumber report, not just the build status.
+- A failing test or scenario fails the build (**BUILD FAILURE**); `pom.xml` has no `testFailureIgnore`. The reports
+  are still written, because Reporting Labs and the Cucumber HTML report write them during the run. Don't add
+  `testFailureIgnore` back: CI would then stay green when tests fail.
+- CI (`.github/workflows/ci.yml`) runs `mvn -B test "-Dtest=*Test"` on Java 11 for every pull request into `main` and
+  every push to `main`: the unit and convention tests only. `*Test` excludes `TestRunner`, so no scenario, secret
+  or live API call runs in CI; run the scenarios locally before opening a pull request.
+- `main`'s ruleset requires the check **Unit and convention tests** (the CI job's name) and resolved conversations,
+  so a red check, or an unanswered AI review comment, blocks the merge. Renaming the job breaks the required check.
+- A new unit or convention test class must end in `Test` (`*Test`), or CI never runs it.
 - Cucumber links steps by exact text: changing a word in the feature (`succeed` → `succeeds`) without changing the
   annotation turns the step **undefined**.
 - The HTTP-call step (in `CommonStepDefinition`) accepts any REST Assured `Method` (case-insensitive) and throws
@@ -215,7 +224,7 @@ Test files, `src/test/resources/`:
 - Get All Products is a POST without a body, so `ProductApi.getAllProducts` sets `ContentType.JSON`: without it REST
   Assured sends its default form charset (ISO-8859-1), which this API rejects with 500.
 - Checkstyle runs as a convention test, not a Maven plugin, so style, feature-file and architecture violations are
-  reported in the same run. Like every test, a failure doesn't fail `mvn test` (`testFailureIgnore`); check the results.
+  reported in the same run, and a violation fails `mvn test` and the CI check like any failing test.
 - `CodeStyleCheck` reads the sources from `user.dir` (sources aren't on the classpath), so tests must start in the
   project root, as Maven and IntelliJ do. It reads `.java` files only (never `secrets.properties`), and it stops with
   an error if a source folder is missing or has no Java files.
@@ -372,3 +381,8 @@ Add one line per decision so future sessions keep it.
   automatically), so `main` has one commit per pull request; local branches are deleted with `git branch -D`. Pull
   request descriptions use Summary, Why, Changes, How to verify and Notes, pre-filled from
   `.github/pull_request_template.md`. `docs/*` joins the branch types.
+- 2026-12-06: CI (`.github/workflows/ci.yml`) runs the unit and convention tests (`mvn -B test "-Dtest=*Test"`, Java 11)
+  on every pull request into `main`, and `main`'s ruleset requires that check. The live scenarios stay out of CI
+  (they need secrets and create real data on a public API). `testFailureIgnore` is removed, so a failing test fails
+  the build everywhere: its original reason, report plugins running after the test phase, no longer exists. Proven
+  on PR #37: an invalid tag turned the check red and blocked the merge.

@@ -379,7 +379,7 @@ Feature: Place API
 
 - [ ] Compiles: Maven → Lifecycle → test-compile shows BUILD SUCCESS
 - [ ] After opening the PR: every AI review comment is fixed or answered
-- [ ] Tests run: TestRunner passes (the build reports SUCCESS even when tests fail, so check the results)
+- [ ] Tests run: TestRunner passes locally, and `mvn test "-Dtest=*Test"` (what CI runs) passes
 - [ ] No hard-coded settings, endpoints or secrets in Java code
 - [ ] Assertions go through `Assertions` with a specific `Verify ...` description, expected first
 - [ ] Feature steps and step definitions match exactly; no empty step bodies; every parameter used

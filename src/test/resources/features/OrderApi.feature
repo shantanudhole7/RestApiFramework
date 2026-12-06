@@ -5,7 +5,7 @@ Feature: Order API
   Background:
     Given the user is logged in
 
-  @CreateOrder @Smoke @P1 @critical
+  @CreateOrder @Smoke @P1 @critical @Wrong
   Scenario Outline: Create an order and verify it can be fetched
     Given a product exists in the store
     And Place Order payload with country "<Country>"
